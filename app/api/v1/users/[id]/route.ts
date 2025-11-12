@@ -29,9 +29,6 @@ export async function PATCH(req: NextRequest) {
     let pwd = existingUserEmail?.password;
     if (password.trim() !== "") pwd = password;
 
-    console.log("password:", password.trim());
-    console.log("pwd:", pwd);
-
     const user = await prisma.user.update({
       where: { id },
       data: { email, name, password: pwd, role },

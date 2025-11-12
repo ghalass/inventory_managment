@@ -7,7 +7,6 @@ import { signJwt } from "@/lib/jwt";
 
 export async function POST(req: Request) {
   const { email, password } = await req.json();
-  console.log(email);
   const user = await prisma.user.findUnique({ where: { email } });
 
   if (!user || !(await bcrypt.compare(password, user.password)))
@@ -16,7 +15,11 @@ export async function POST(req: Request) {
       { status: 401 }
     );
 
-  const token = signJwt({ userId: user.id, email: user.email });
+  const token = signJwt({
+    userId: user.id,
+    email: user.email,
+    role: user.role,
+  });
 
   const response = NextResponse.json({ message: "Logged in" });
   response.cookies.set("token", token, {

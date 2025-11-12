@@ -25,7 +25,6 @@ export function useAuth() {
       });
 
       const data = await res.json();
-      console.log("useAuth ==> login ==> data : ", data);
 
       if (!res.ok) {
         throw new Error(data.error || "Erreur lors de la connexion");

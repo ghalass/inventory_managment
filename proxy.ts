@@ -1,10 +1,16 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { verifyJwt } from "@/lib/jwt";
+import { verifyJwt } from "@/lib/jwt"; // doit renvoyer le payload du token (user)
+
+const routePermissions: Record<string, string[]> = {
+  "/api/v1/users": ["USER", "ADMIN", "SUPER_ADMIN"],
+  "/api/v1/sites": ["USER", "ADMIN", "SUPER_ADMIN"],
+};
 
 export function proxy(req: NextRequest) {
   const token = req.cookies.get("token")?.value;
   const { pathname } = req.nextUrl;
+  const isApi = pathname.startsWith("/api/");
 
   const publicPaths = [
     "/",
@@ -16,14 +22,12 @@ export function proxy(req: NextRequest) {
     "/api/v1/auth/me",
   ];
 
-  const isApi = pathname.startsWith("/api/");
-  // Si route publique
+  // 🔓 Routes publiques
   if (
     publicPaths.some(
       (path) => pathname === path || pathname.startsWith(path + "/")
     )
   ) {
-    // Si token valide et /login ou /register → redirige
     if (
       token &&
       verifyJwt(token) &&
@@ -34,12 +38,29 @@ export function proxy(req: NextRequest) {
     return NextResponse.next();
   }
 
-  // Route privée
-  if (!token || !verifyJwt(token)) {
+  // 🔒 Routes privées
+  const decoded = token ? verifyJwt(token) : null;
+
+  if (!decoded) {
     if (isApi) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     } else {
       return NextResponse.redirect(new URL("/login", req.url));
+    }
+  }
+
+  // ✅ Récupère le rôle utilisateur depuis le token
+  const userRole = decoded.role; // <--- ICI c’est ton "user"
+
+  // 🔒 Vérifie les permissions pour les routes API
+  if (isApi) {
+    // Match aussi les sous-routes (ex: /api/v1/users/123)
+    const allowedRoles = Object.entries(routePermissions).find(([path]) =>
+      pathname.startsWith(path)
+    )?.[1];
+
+    if (allowedRoles && !allowedRoles.includes(userRole)) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
   }
 

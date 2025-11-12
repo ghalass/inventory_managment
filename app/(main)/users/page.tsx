@@ -5,7 +5,7 @@ import { LucidePlus, LucideTrash2, Pencil } from "lucide-react";
 import { User } from "@/lib/types";
 import { Formik, Form, Field, ErrorMessage } from "formik";
 import Yup from "@/lib/yupFr";
-import React, { useEffect } from "react";
+import React from "react";
 import { Operation } from "@/lib/enums";
 import Spinner from "@/components/Spinner";
 
@@ -96,7 +96,6 @@ export default function UsersPage() {
   return (
     <div className="p-4">
       <h1 className="mb-2 font-semibold text-lg">Liste des utilisateurs</h1>
-
       <div className="flex items-start gap-4">
         {/* Formulaire toujours affiché */}
         <div className="border border-slate-200 p-3 rounded-md w-80">

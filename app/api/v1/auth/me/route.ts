@@ -8,8 +8,6 @@ export async function GET() {
   const cookieStore = await cookies();
   const token = cookieStore.get("token")?.value;
 
-  console.log(token);
-
   if (!token) return NextResponse.json({ user: null });
 
   const decoded = verifyJwt(token) as { userId: string } | null;

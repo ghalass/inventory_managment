@@ -8,10 +8,11 @@ export function signJwt(payload: object) {
 
 export function verifyJwt(token: string) {
   try {
-    const decoded = jwt.verify(token, SECRET);
-    return decoded;
-  } catch (err) {
-    console.log("JWT verification error:", err);
+    return jwt.verify(token, process.env.JWT_SECRET!) as {
+      id: string;
+      role: string;
+    };
+  } catch {
     return null;
   }
 }

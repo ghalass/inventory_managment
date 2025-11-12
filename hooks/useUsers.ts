@@ -17,9 +17,13 @@ export function useUsers() {
     queryFn: async () => {
       const res = await fetch(`${API}/users`);
       const data = await res.json();
-      if (!res.ok) toast.error(data.error || "Erreur lors du chargement");
-      return data;
+      if (!res.ok) throw new Error(data.error || "Erreur lors du fetch");
+      console.log(data);
+
+      // ✅ Retourner le tableau directement
+      return data ?? [];
     },
+    enabled: true, // pour fetch automatiquement
   });
 
   // 🔹 CREATE USER
