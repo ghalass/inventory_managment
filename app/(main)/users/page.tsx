@@ -5,8 +5,9 @@ import { LucidePlus, LucideTrash2, Pencil } from "lucide-react";
 import { User } from "@/lib/types";
 import { Formik, Form, Field, ErrorMessage } from "formik";
 import Yup from "@/lib/yupFr";
-import React from "react";
+import React, { useEffect } from "react";
 import { Operation } from "@/lib/enums";
+import Spinner from "@/components/Spinner";
 
 export default function UsersPage() {
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -110,6 +111,7 @@ export default function UsersPage() {
             {() => (
               <Form className="flex flex-col gap-2" autoComplete="off">
                 <button
+                  type="button"
                   disabled={isSubmitting}
                   onClick={() => {
                     setOp(Operation.CREATE);
@@ -199,7 +201,9 @@ export default function UsersPage() {
                     }`}
                 >
                   {isSubmitting ? (
-                    "Processing..."
+                    <>
+                      <Spinner /> Processing...
+                    </>
                   ) : (
                     <>
                       {op === Operation.CREATE && <LucidePlus size={16} />}

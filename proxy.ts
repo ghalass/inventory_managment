@@ -17,7 +17,6 @@ export function proxy(req: NextRequest) {
   ];
 
   const isApi = pathname.startsWith("/api/");
-
   // Si route publique
   if (
     publicPaths.some(

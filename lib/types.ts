@@ -16,3 +16,8 @@ export type userCreateDto = {
   role?: string;
   active?: string;
 };
+
+export type userLoginDto = {
+  email: string;
+  password: string;
+};

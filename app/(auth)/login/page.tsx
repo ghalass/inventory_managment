@@ -1,43 +1,31 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { useUser } from "@/context/UserContext";
+import React, { useState } from "react";
 import Link from "next/link";
+import { useAuth } from "@/hooks/useAuth";
+import Spinner from "@/components/Spinner";
 
 export default function LoginPage() {
-  const router = useRouter();
-  const { refreshUser } = useUser();
-
-  const [email, setEmail] = useState("cacytewyp@mailinator.com");
-  const [password, setPassword] = useState("Pa$$w0rd!");
-  const [loading, setLoading] = useState(false);
+  const { login } = useAuth();
+  const [email, setEmail] = useState("sidi@email.com");
+  const [password, setPassword] = useState("123456");
   const [error, setError] = useState<string | null>(null);
 
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
+
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    setError(null);
-
     try {
-      const res = await fetch("/api/v1/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-
-      if (!res.ok) {
-        const data = await res.json();
-        setError(data.error || "Identifiants invalides");
-        return;
-      }
-
-      await refreshUser();
-      router.push("/");
-    } catch {
-      setError("Erreur serveur, réessayez plus tard");
+      setIsSubmitting(true); // ← début de soumission
+      e.preventDefault();
+      // ⚡ utiliser mutateAsync
+      const data = await login.mutateAsync({ email, password });
+      console.log("Login réussi, données:", data);
+      // redirection et toast peuvent déjà être dans onSuccess, sinon tu peux faire ici aussi
+    } catch (err: any) {
+      console.log("Erreur login:", err);
+      setError(err.message || "Erreur lors de la connexion");
     } finally {
-      setLoading(false);
+      setIsSubmitting(false); // ← fin de soumission
     }
   };
 
@@ -65,12 +53,18 @@ export default function LoginPage() {
           />
           <button
             type="submit"
-            disabled={loading}
-            className={`bg-blue-500 text-white p-3 rounded hover:bg-blue-600 transition ${
-              loading ? "opacity-70 cursor-not-allowed" : ""
+            disabled={isSubmitting}
+            className={`bg-blue-400 text-white p-3 rounded hover:bg-blue-600 transition ${
+              isSubmitting ? "opacity-70 cursor-not-allowed" : ""
             }`}
           >
-            {loading ? "Connexion..." : "Se connecter"}
+            {isSubmitting ? (
+              <span className="flex items-center justify-center gap-2">
+                <Spinner /> Connexion...{" "}
+              </span>
+            ) : (
+              "Se connecter"
+            )}
           </button>
         </form>
         <p className="text-sm text-gray-500 mt-4 text-center">

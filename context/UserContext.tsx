@@ -1,5 +1,6 @@
 "use client";
 
+import { API } from "@/lib/constantes";
 import {
   createContext,
   useContext,
@@ -22,7 +23,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User>(null);
 
   async function refreshUser() {
-    const res = await fetch("/api/v1/auth/me");
+    const res = await fetch(`${API}/auth/me`);
     const data = await res.json();
     setUser(data.user);
   }

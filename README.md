@@ -57,3 +57,7 @@ pnpm add react-hot-toast
 pnpm add bcryptjs jsonwebtoken
 pnpm add -D @types/jsonwebtoken<!-- pnpm add yup -->
 pnpm add formik yup @hookform/resolvers yup-locales
+
+<!-- https://flyonui.com/docs/framework-integrations/nextjs/?theme=light -->
+
+λ pnpm add flyonui

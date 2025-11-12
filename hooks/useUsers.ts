@@ -9,7 +9,7 @@ import toast from "react-hot-toast";
 // ✅ HOOK PRINCIPAL
 // =======================================================
 export function useUsers() {
-  const queryClient = useQueryClient();
+  const queryClient = useQueryClient(); // ok ici
 
   // 🔹 FETCH USERS
   const usersQuery = useQuery<User[]>({
@@ -17,7 +17,7 @@ export function useUsers() {
     queryFn: async () => {
       const res = await fetch(`${API}/users`);
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Erreur lors du chargement");
+      if (!res.ok) toast.error(data.error || "Erreur lors du chargement");
       return data;
     },
   });
@@ -32,12 +32,12 @@ export function useUsers() {
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Erreur lors de la création");
+      if (!res.ok) toast.error(data.error || "Erreur lors de la création");
+      else {
+        toast.success("Utilisateur ajouté avec succès !");
+        queryClient.invalidateQueries({ queryKey: ["users"] });
+      }
       return data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["users"] });
-      toast.success("Utilisateur ajouté avec succès !");
     },
     onError: (error) => {
       toast.error(error.message);
@@ -58,13 +58,12 @@ export function useUsers() {
       });
 
       const data = await res.json();
-      if (!res.ok)
-        throw new Error(data.error || "Erreur lors de la mise à jour");
+      if (!res.ok) toast.error(data.error || "Erreur lors de la mise à jour");
+      else {
+        queryClient.invalidateQueries({ queryKey: ["users"] });
+        toast.success("Utilisateur modifié !");
+      }
       return data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["users"] });
-      toast.success("Utilisateur modifié !");
     },
     onError: (error) => {
       toast.error(error.message);
@@ -76,13 +75,12 @@ export function useUsers() {
     mutationFn: async ({ id }) => {
       const res = await fetch(`${API}/users/${id}`, { method: "DELETE" });
       const data = await res.json();
-      if (!res.ok)
-        throw new Error(data.error || "Erreur lors de la suppression");
+      if (!res.ok) toast.error(data.error || "Erreur lors de la suppression");
+      else {
+        queryClient.invalidateQueries({ queryKey: ["users"] });
+        toast.success("Utilisateur supprimé !");
+      }
       return data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["users"] });
-      toast.success("Utilisateur supprimé !");
     },
     onError: (error) => {
       toast.error(error.message);

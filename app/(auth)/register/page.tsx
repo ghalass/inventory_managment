@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function RegisterPage() {
-  const router = useRouter();
+  const { register } = useAuth();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -16,23 +16,10 @@ export default function RegisterPage() {
     e.preventDefault();
     setLoading(true);
     setError(null);
-
     try {
-      const res = await fetch("/api/v1/auth/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password }),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.error || "Erreur d'inscription");
-      } else {
-        router.push("/login");
-      }
-    } catch {
-      setError("Erreur serveur");
+      await register(name, email, password);
+    } catch (err: any) {
+      setError(err.message || "Erreur serveur");
     } finally {
       setLoading(false);
     }
