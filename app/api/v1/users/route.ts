@@ -13,6 +13,7 @@ export async function GET() {
         createdAt: true,
         updatedAt: true,
       },
+      orderBy: { name: "asc" },
     });
     return NextResponse.json(users);
   } catch (error) {

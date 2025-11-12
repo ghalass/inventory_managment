@@ -1,62 +1,94 @@
 "use client";
 
 import { useUsers } from "@/hooks/useUsers";
-import { LucideTrash2, Pencil } from "lucide-react";
-import { useState } from "react";
+import { LucidePlus, LucideTrash2, Pencil } from "lucide-react";
 import { User } from "@/lib/types";
+import { Formik, Form, Field, ErrorMessage } from "formik";
+import Yup from "@/lib/yupFr";
+import React from "react";
+import { Operation } from "@/lib/enums";
 
 export default function UsersPage() {
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
   const { usersQuery, createUser, updateUser, deleteUser } = useUsers();
+  const [op, setOp] = React.useState<Operation>(Operation.READ);
+  const [selectedUser, setSelectedUser] = React.useState<Partial<User>>({});
 
-  const [formData, setFormData] = useState<Partial<User>>({
+  // Validation dynamique selon l'opération
+  const getValidationSchema = (operation: Operation) => {
+    return Yup.object({
+      name: Yup.string().required().label("Nom"),
+      email: Yup.string().email().required().label("Addresse Email"),
+      password:
+        operation === Operation.CREATE
+          ? Yup.string().required().label("Mot de passe")
+          : Yup.string().label("Mot de passe"), // Optionnel pour UPDATE/DELETE
+      role: Yup.string().required().label("Rôle"),
+    });
+  };
+
+  const initialValues: Partial<User> = {
     email: "",
     password: "",
     name: "",
     role: "",
-  });
+  };
 
-  enum Operation {
-    CREATE,
-    UPDATE,
-    DELETE,
-    READ,
-  }
+  const formValues =
+    op === Operation.UPDATE || op === Operation.DELETE
+      ? {
+          email: selectedUser.email ?? "",
+          name: selectedUser.name ?? "",
+          password: selectedUser.password ?? "",
+          role: selectedUser.role ?? "",
+        }
+      : initialValues;
 
-  const [op, setOp] = useState<Operation>(Operation.READ);
+  // À l'intérieur de UsersPage, avant le return
+  const handleFormSubmit = async (
+    values: Partial<User>,
+    resetForm: () => void
+  ) => {
+    try {
+      setIsSubmitting(true); // ← début de soumission
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+      switch (op) {
+        case Operation.CREATE:
+          await createUser.mutateAsync({
+            name: values.name!,
+            email: values.email!,
+            password: values.password!,
+            role: values.role!,
+          });
+          break;
 
-    switch (op) {
-      case Operation.CREATE:
-        createUser.mutate({
-          email: formData.email!,
-          name: formData.name!,
-          password: formData.password ?? "",
-          role: formData.role ?? "",
-        });
+        case Operation.UPDATE:
+          if (!selectedUser.id) return;
+          await updateUser.mutateAsync({
+            id: selectedUser.id,
+            name: values.name!,
+            email: values.email!,
+            password: values.password ?? "",
+            role: values.role!,
+          });
+          break;
+
+        case Operation.DELETE:
+          if (!selectedUser.id) return;
+          await deleteUser.mutateAsync({ id: selectedUser.id });
+          break;
+      }
+
+      // Réinitialise le formulaire et l'état
+      if (op === Operation.DELETE) {
+        resetForm();
         setOp(Operation.READ);
-        setFormData({ email: "", password: "", name: "", role: "" });
-        break;
-
-      case Operation.UPDATE:
-        if (!formData.id) return;
-        updateUser.mutate({
-          id: formData.id,
-          email: formData.email!,
-          name: formData.name!,
-          password: formData.password ?? "",
-          role: formData.role ?? "",
-        });
-        setOp(Operation.READ);
-        setFormData({ email: "", password: "", name: "", role: "" });
-        break;
-
-      case Operation.DELETE:
-        if (!formData.id) return;
-        deleteUser.mutate({ id: formData.id });
-        setOp(Operation.READ);
-        break;
+        setSelectedUser({});
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsSubmitting(false); // ← fin de soumission
     }
   };
 
@@ -64,69 +96,127 @@ export default function UsersPage() {
     <div className="p-4">
       <h1 className="mb-2 font-semibold text-lg">Liste des utilisateurs</h1>
 
-      <button
-        onClick={() => {
-          setOp(Operation.CREATE);
-          setFormData({ email: "", password: "", name: "" });
-        }}
-        className="py-1 px-2 border rounded-sm border-slate-300 bg-slate-200 hover:bg-slate-300 mb-2"
-      >
-        Nouveau
-      </button>
-
       <div className="flex items-start gap-4">
+        {/* Formulaire toujours affiché */}
         <div className="border border-slate-200 p-3 rounded-md w-80">
-          <form onSubmit={handleSubmit} className="flex flex-col gap-2">
-            <input
-              type="text"
-              placeholder="Nom"
-              className="border border-slate-400 py-1 px-2 rounded-sm"
-              value={formData.name ?? ""}
-              onChange={(e) =>
-                setFormData({ ...formData, name: e.target.value })
-              }
-            />
-            <input
-              type="email"
-              placeholder="Email"
-              className="border border-slate-400 py-1 px-2 rounded-sm"
-              value={formData.email ?? ""}
-              onChange={(e) =>
-                setFormData({ ...formData, email: e.target.value })
-              }
-            />
-            <input
-              type="password"
-              placeholder="Mot de passe"
-              className="border border-slate-400 py-1 px-2 rounded-sm"
-              value={formData.password ?? ""}
-              onChange={(e) =>
-                setFormData({ ...formData, password: e.target.value })
-              }
-            />
-            <select
-              className="border border-slate-400 py-1 px-2 rounded-sm"
-              value={formData.role ?? ""}
-              onChange={(e) =>
-                setFormData({ ...formData, role: e.target.value })
-              }
-            >
-              <option value="">Rôle</option>
-              <option value="ADMIN">ADMIN</option>
-              <option value="SUPER_ADMIN">SUPER_ADMIN</option>
-              <option value="USER">USER</option>
-            </select>
+          <Formik
+            initialValues={formValues}
+            validationSchema={getValidationSchema(op)}
+            enableReinitialize
+            onSubmit={(values, { resetForm }) =>
+              handleFormSubmit(values, resetForm)
+            }
+          >
+            {() => (
+              <Form className="flex flex-col gap-2" autoComplete="off">
+                <button
+                  disabled={isSubmitting}
+                  onClick={() => {
+                    setOp(Operation.CREATE);
+                    setSelectedUser({});
+                  }}
+                  className="py-1 px-2 border rounded-sm border-slate-300 bg-slate-200 hover:bg-slate-300 mb-2 hover:cursor-pointer"
+                >
+                  Nouveau
+                </button>
 
-            <button className="py-1 px-3 border rounded-sm border-slate-300 bg-slate-200 hover:bg-slate-300">
-              {createUser.isPending ||
-              updateUser.isPending ||
-              deleteUser.isPending
-                ? "Processing..."
-                : "Valider"}
-            </button>
-          </form>
+                <div>
+                  <Field
+                    type="text"
+                    name="name"
+                    placeholder="Nom"
+                    className="border border-slate-400 py-1 px-2 rounded-sm w-full"
+                    disabled={isSubmitting}
+                  />
+                  <ErrorMessage
+                    name="name"
+                    component="div"
+                    className="text-red-500 text-sm"
+                  />
+                </div>
+
+                <div>
+                  <Field
+                    type="email"
+                    name="email"
+                    placeholder="Email"
+                    className="border border-slate-400 py-1 px-2 rounded-sm w-full"
+                    disabled={isSubmitting}
+                  />
+                  <ErrorMessage
+                    name="email"
+                    component="div"
+                    className="text-red-500 text-sm"
+                  />
+                </div>
+
+                <div>
+                  <Field
+                    type="password"
+                    name="password"
+                    placeholder="Mot de passe"
+                    className="border border-slate-400 py-1 px-2 rounded-sm w-full"
+                    disabled={isSubmitting}
+                  />
+                  <ErrorMessage
+                    name="password"
+                    component="div"
+                    className="text-red-500 text-sm"
+                  />
+                </div>
+
+                <div>
+                  <Field
+                    as="select"
+                    name="role"
+                    className="border border-slate-400 py-1 px-2 rounded-sm w-full"
+                    disabled={isSubmitting}
+                  >
+                    <option value="">Rôle</option>
+                    <option value="ADMIN">ADMIN</option>
+                    <option value="SUPER_ADMIN">SUPER_ADMIN</option>
+                    <option value="USER">USER</option>
+                  </Field>
+                  <ErrorMessage
+                    name="role"
+                    component="div"
+                    className="text-red-500 text-sm"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className={`py-1 px-3 border rounded-sm flex items-center justify-center gap-1 hover:cursor-pointer
+                    ${
+                      op === Operation.CREATE
+                        ? "border-blue-400 text-blue-400"
+                        : op === Operation.UPDATE
+                        ? "border-green-400 text-green-400"
+                        : op === Operation.DELETE
+                        ? "border-red-400 text-red-400"
+                        : "hidden"
+                    }`}
+                >
+                  {isSubmitting ? (
+                    "Processing..."
+                  ) : (
+                    <>
+                      {op === Operation.CREATE && <LucidePlus size={16} />}
+                      {op === Operation.UPDATE && <Pencil size={16} />}
+                      {op === Operation.DELETE && <LucideTrash2 size={16} />}
+                      {op === Operation.CREATE && "Ajouter"}
+                      {op === Operation.UPDATE && "Modifier"}
+                      {op === Operation.DELETE && "Supprimer"}
+                    </>
+                  )}
+                </button>
+              </Form>
+            )}
+          </Formik>
         </div>
 
+        {/* Liste des utilisateurs */}
         <div className="border border-slate-200 p-3 rounded-md w-full">
           {usersQuery.isLoading ? (
             <div>Chargement...</div>
@@ -135,23 +225,25 @@ export default function UsersPage() {
               {usersQuery.data?.map((user) => (
                 <li key={user.id} className="flex items-center gap-2 mb-1">
                   <button
+                    disabled={isSubmitting}
                     onClick={() => {
                       setOp(Operation.DELETE);
-                      setFormData(user);
+                      setSelectedUser(user);
                     }}
-                    className="border rounded-full p-1 border-slate-300 bg-slate-200 hover:bg-slate-300"
+                    className="border rounded-full p-1 border-slate-300 bg-slate-200 hover:bg-slate-300 hover:cursor-pointer"
                   >
                     <LucideTrash2 size={18} className="text-red-400" />
                   </button>
 
                   <button
+                    disabled={isSubmitting}
                     onClick={() => {
                       setOp(Operation.UPDATE);
-                      setFormData(user);
+                      setSelectedUser(user);
                     }}
-                    className="border rounded-full p-1 border-slate-300 bg-slate-200 hover:bg-slate-300"
+                    className="border rounded-full p-1 border-slate-300 bg-slate-200 hover:bg-slate-300 hover:cursor-pointer"
                   >
-                    <Pencil size={18} className="text-purple-400" />
+                    <Pencil size={18} className="text-green-400" />
                   </button>
 
                   <span>

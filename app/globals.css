@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+/* MY_CUSTOM CSS */
+button {
+  cursor: pointer;
+}
+
+
 /* :root {
   --background: #ffffff;
   --foreground: #171717;

@@ -3,6 +3,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { UserProvider } from "@/context/UserContext";
 import { ReactNode, useState } from "react";
+import { Toaster } from "react-hot-toast";
 
 export default function Providers({ children }: { children: ReactNode }) {
   // Pour éviter que QueryClient soit recréé à chaque rendu :
@@ -10,7 +11,10 @@ export default function Providers({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <UserProvider>{children}</UserProvider>
+      <UserProvider>
+        <Toaster position="bottom-right" />
+        {children}
+      </UserProvider>
     </QueryClientProvider>
   );
 }
