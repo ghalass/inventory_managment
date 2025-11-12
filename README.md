@@ -1,36 +1,58 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+pnpm create next-app@latest project_name
 
-## Getting Started
+pnpm add prisma @prisma/client
+pnpm add -D typescript ts-node @types/node
+npx prisma init
+//.env file avec inventory_db => container_name dans docker
+DATABASE_URL="postgresql://postgres:root@localhost:5432/inventory_db?schema=public"
 
-First, run the development server:
+pnpm add dotenv
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+npx prisma generate
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+crée lib/prisma.ts
+ET METTRE CE CODE DANS lib/prisma.ts :
+// lib/prisma.ts
+import { PrismaClient } from "@prisma/client";
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+const globalForPrisma = global as unknown as { prisma?: PrismaClient };
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+export const prisma =
+globalForPrisma.prisma ??
+new PrismaClient({
+log: ["query", "info", "warn", "error"],
+});
 
-## Learn More
+if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
 
-To learn more about Next.js, take a look at the following resources:
+import { defineConfig, env } from "prisma/config";
+import dotenv from "dotenv";
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+dotenv.config(); // charge les variables depuis .env
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+METTRE CE CODE DANS prisma.config.ts
+// prisma.config.ts
+import { defineConfig, env } from "prisma/config";
+import dotenv from "dotenv";
 
-## Deploy on Vercel
+dotenv.config(); // charge les variables depuis .env
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+export default defineConfig({
+schema: "prisma/schema.prisma",
+migrations: {
+path: "prisma/migrations",
+},
+engine: "classic",
+datasource: {
+url: env("DATABASE_URL"),
+},
+});
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+npx prisma migrate dev --name init
+
+pnpm add @tanstack/react-query
+pnpm add lucide-react
+pnpm add react-hot-toast
+
+pnpm add bcryptjs jsonwebtoken
+pnpm add -D @types/jsonwebtoken<!-- pnpm add yup -->
